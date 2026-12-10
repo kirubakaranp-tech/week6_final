@@ -23,3 +23,10 @@ def add_line(path, record):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a", encoding="utf-8") as file:
         file.write(json.dumps(record) + "\n")
+
+
+def find(items, key, value):
+    for item in items:
+        if item[key] == value:
+            return item
+    return None

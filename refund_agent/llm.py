@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from openai import APIError, AuthenticationError, OpenAI
+from openai import APIError, OpenAI
 
 load_dotenv(override=True)
 MODEL = os.getenv("OPENAI_MODEL", "openai/gpt-oss-120b")
@@ -15,22 +15,13 @@ def ask_llm(messages, tools=None):
         options["tools"] = tools
     try:
         response = OpenAI(max_retries=5).chat.completions.create(**options)
-    except AuthenticationError:
-        raise RuntimeError("the API key in .env is not valid. A Groq key starts with gsk_.")
     except APIError as error:
         raise RuntimeError(f"the AI call failed: {error}")
     message = response.choices[0].message
-    reply = {
-        "thought": getattr(message, "reasoning", None) or message.content or "",
-        "text": message.content or "",
-        "tool_call": None,
-    }
+    text = message.content or ""
+    reply = {"thought": getattr(message, "reasoning", None) or text, "text": text, "tool_call": None}
     if message.tool_calls:
         call = message.tool_calls[0]
-        reply["tool_call"] = {
-            "id": call.id,
-            "type": "function",
-            "function": {"name": call.function.name, "arguments": call.function.arguments},
-        }
-    tokens = response.usage.total_tokens if response.usage else 0
-    return reply, tokens
+        function = {"name": call.function.name, "arguments": call.function.arguments}
+        reply["tool_call"] = {"id": call.id, "type": "function", "function": function}
+    return reply, response.usage.total_tokens

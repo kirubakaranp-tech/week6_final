@@ -1,6 +1,5 @@
 import json
 import re
-import sys
 
 from refund_agent.guards import CARD_PATTERN
 from refund_agent.helpers import add_line, now, read_lines
@@ -33,13 +32,6 @@ def get_audit(run_id):
     return [record for record in read_lines(AUDIT_FILE) if record["run_id"] == run_id]
 
 
-def last_run_id():
-    records = read_lines(AUDIT_FILE)
-    if not records:
-        return None
-    return records[-1]["run_id"]
-
-
 def short_line(record):
     if record["action"] == "final_answer":
         return f"Step {record['step']}: final answer -> {record['observation']}"
@@ -54,21 +46,20 @@ def print_audit(run_id):
     tokens = sum(record["tokens"] for record in records)
     print(f"Audit trail for {run_id} ({len(records)} steps, {tokens} tokens)")
     for record in records:
-        print()
-        print(short_line(record))
+        print("\n" + short_line(record))
         for field in FIELDS:
             value = record[field]
             if not isinstance(value, str):
                 value = json.dumps(value)
-            print("  " + (field + ":").ljust(14) + value)
+            print(f"  {field}: {value}")
 
 
 def main():
-    run_id = sys.argv[1] if len(sys.argv) > 1 else last_run_id()
-    if run_id is None:
+    records = read_lines(AUDIT_FILE)
+    if records:
+        print_audit(records[-1]["run_id"])
+    else:
         print("No runs yet. Start one with: python -m refund_agent.agent")
-        return
-    print_audit(run_id)
 
 
 if __name__ == "__main__":

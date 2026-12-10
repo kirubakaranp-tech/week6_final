@@ -46,22 +46,17 @@ REGISTRY = {
 }
 
 
-def tool_schemas(names=None):
+def tool_schemas(names):
     schemas = []
-    for name, tool in REGISTRY.items():
-        if names is not None and name not in names:
-            continue
+    for name in names:
+        tool = REGISTRY[name]
         properties = {}
         for field, kind in tool["schema"].items():
             properties[field] = {"type": JSON_TYPES[kind]}
-        schemas.append({
-            "type": "function",
-            "function": {
-                "name": name,
-                "description": f"{tool['description']} (risk: {tool['risk']})",
-                "parameters": {"type": "object", "properties": properties, "required": list(tool["schema"])},
-            },
-        })
+        parameters = {"type": "object", "properties": properties, "required": list(tool["schema"])}
+        description = f"{tool['description']} (risk: {tool['risk']})"
+        function = {"name": name, "description": description, "parameters": parameters}
+        schemas.append({"type": "function", "function": function})
     return schemas
 
 
@@ -86,7 +81,7 @@ async def run_tool(name, args, approved=False):
         clean = check_args(name, args)
     except ValueError as error:
         return {"status": "error", "message": str(error)}
-    if REGISTRY[name]["risk"] == DELETE_SEND and approved is not True:
+    if REGISTRY[name]["risk"] == DELETE_SEND and not approved:
         return {"status": PENDING, "message": f"{name} waits for a human to approve it"}
     try:
         return await REGISTRY[name]["fn"](**clean)
