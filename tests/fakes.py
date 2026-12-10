@@ -4,6 +4,7 @@ import json
 from refund_agent import agent, audit, llm
 
 TASK = "Customer 5 asks for a refund for order 1042"
+USER = "tester"
 NO_IDS_TASK = "Please refund my headphones"
 
 
@@ -31,7 +32,7 @@ def fake_llm(replies):
 
 def run_with(monkeypatch, replies, task=TASK):
     monkeypatch.setattr(llm, "ask_llm", fake_llm(replies))
-    result = asyncio.run(agent.run_agent(task))
+    result = asyncio.run(agent.run_agent(task, USER))
     return result, audit.get_audit(result["run_id"])
 
 

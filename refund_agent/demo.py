@@ -1,10 +1,22 @@
 import asyncio
+import shutil
 import time
+import uuid
 
-from refund_agent import agent, audit
+from refund_agent import agent, audit, database, tools
 from refund_agent.registry import run_tool
 
 RUNS = 3
+DEMO_FOLDER = "results/demo_parallel"
+
+
+def use_demo_folder(folder):
+    shutil.rmtree(folder, ignore_errors=True)
+    audit.AUDIT_FILE = folder + "/audit.jsonl"
+    database.DB_FILE = folder + "/refund_agent.db"
+    tools.DRAFTS_FILE = folder + "/email_drafts.jsonl"
+    tools.REFUNDS_FILE = folder + "/refunds.jsonl"
+    tools.OUTBOX_FILE = folder + "/outbox.jsonl"
 
 
 async def speed_test(order_id, customer_id):
@@ -23,11 +35,12 @@ async def speed_test(order_id, customer_id):
 async def run_demo():
     order_id, customer_id = agent.find_ids(agent.TASK)
     await speed_test(order_id, customer_id)
+    user = "demo-" + uuid.uuid4().hex[:6]
     completed = 0
     for number in range(1, RUNS + 1):
         print(f"\nRun {number} of {RUNS}: {agent.TASK}")
         try:
-            result = await agent.run_agent(agent.TASK)
+            result = await agent.run_agent(agent.TASK, user)
         except RuntimeError as error:
             print("Stopped:", error)
             continue
@@ -39,4 +52,5 @@ async def run_demo():
 
 
 if __name__ == "__main__":
+    use_demo_folder(DEMO_FOLDER)
     asyncio.run(run_demo())

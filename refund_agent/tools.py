@@ -7,6 +7,7 @@ ORDERS_FILE = "data/orders.json"
 CUSTOMERS_FILE = "data/customers.json"
 DRAFTS_FILE = "results/email_drafts.jsonl"
 REFUNDS_FILE = "results/refunds.jsonl"
+OUTBOX_FILE = "results/outbox.jsonl"
 REFUND_DAYS = 30
 NO_REFUND_CATEGORIES = ["gift card", "final sale"]
 LOOKUP_SECONDS = 1
@@ -30,6 +31,20 @@ def find_customer(customer_id):
 def already_refunded(order_id):
     for refund in read_lines(REFUNDS_FILE):
         if refund["order_id"] == order_id:
+            return True
+    return False
+
+
+def find_draft(draft_id):
+    for draft in read_lines(DRAFTS_FILE):
+        if draft["draft_id"] == draft_id:
+            return draft
+    return None
+
+
+def already_sent(draft_id):
+    for email in read_lines(OUTBOX_FILE):
+        if email["draft_id"] == draft_id:
             return True
     return False
 
@@ -82,6 +97,16 @@ async def draft_email(customer_id, text):
     draft = {"draft_id": draft_id, "customer_id": customer_id, "to": customer["email"], "text": text, "created": now()}
     add_line(DRAFTS_FILE, draft)
     return {"status": "draft saved", "draft_id": draft_id, "to": customer["email"]}
+
+
+async def send_email(draft_id):
+    draft = find_draft(draft_id)
+    if draft is None:
+        return {"status": "error", "message": f"draft {draft_id} does not exist"}
+    if already_sent(draft_id):
+        return {"status": "error", "message": f"draft {draft_id} was already sent"}
+    add_line(OUTBOX_FILE, {"draft_id": draft_id, "to": draft["to"], "text": draft["text"], "sent": now()})
+    return {"status": "sent", "draft_id": draft_id, "to": draft["to"]}
 
 
 async def issue_refund(order_id, amount):

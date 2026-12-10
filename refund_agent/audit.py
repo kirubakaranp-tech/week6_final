@@ -2,6 +2,7 @@ import json
 import re
 import sys
 
+from refund_agent.guards import CARD_PATTERN
 from refund_agent.helpers import add_line, now, read_lines
 
 AUDIT_FILE = "results/audit.jsonl"
@@ -10,6 +11,7 @@ FIELDS = ["run_id", "timestamp", "thought", "action", "action_input", "observati
 
 
 def mask(text):
+    text = re.sub(CARD_PATTERN, "[card number]", text)
     return re.sub(EMAIL_PATTERN, r"\1***@\2", text)
 
 

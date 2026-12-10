@@ -12,13 +12,21 @@ def run(name, args, approved=False):
     return asyncio.run(run_tool(name, args, approved))
 
 
-def test_registry_has_5_tools_with_schema_and_risk():
-    assert list(REGISTRY) == ["get_order", "get_customer", "check_policy", "draft_email", "issue_refund"]
+def test_registry_tools_have_schema_and_risk_level():
+    names = ["get_order", "get_customer", "check_policy", "draft_email", "issue_refund", "send_email"]
+    assert list(REGISTRY) == names
     for tool in REGISTRY.values():
         assert callable(tool["fn"])
         assert tool["schema"]
-        assert tool["risk"] in ["low", "medium", "high"]
-    assert REGISTRY["issue_refund"]["risk"] == "high"
+    risks = {name: tool["risk"] for name, tool in REGISTRY.items()}
+    assert risks == {
+        "get_order": "READ",
+        "get_customer": "READ",
+        "check_policy": "READ",
+        "draft_email": "WRITE",
+        "issue_refund": "DELETE/SEND",
+        "send_email": "DELETE/SEND",
+    }
     assert REGISTRY["issue_refund"]["schema"] == {"order_id": int, "amount": float}
 
 
@@ -26,7 +34,7 @@ def test_tool_schemas_for_the_ai_come_from_the_registry():
     schemas = tool_schemas()
     assert [schema["function"]["name"] for schema in schemas] == list(REGISTRY)
     refund = schemas[4]["function"]
-    assert refund["description"].endswith("(high risk)")
+    assert refund["description"].endswith("(risk: DELETE/SEND)")
     assert refund["parameters"] == {
         "type": "object",
         "properties": {"order_id": {"type": "integer"}, "amount": {"type": "number"}},
@@ -121,3 +129,14 @@ def test_the_lookup_tools_are_async():
 def test_check_policy_can_fail_with_a_timeout(monkeypatch):
     monkeypatch.setattr(tools, "FAIL_RATE", 1)
     assert run("check_policy", {"order_id": 1042}) == {"status": "error", "message": "timeout"}
+
+
+def test_send_email_waits_for_approval_and_sends_only_once():
+    run("draft_email", {"customer_id": 5, "text": "Your refund is on the way."})
+    assert run("send_email", {"draft_id": 1})["status"] == "PENDING APPROVAL"
+    assert read_lines(tools.OUTBOX_FILE) == []
+    sent = run("send_email", {"draft_id": 1}, approved=True)
+    assert sent == {"status": "sent", "draft_id": 1, "to": "priya.raman@example.com"}
+    assert run("send_email", {"draft_id": 1}, approved=True)["message"] == "draft 1 was already sent"
+    assert run("send_email", {"draft_id": 9}, approved=True)["message"] == "draft 9 does not exist"
+    assert len(read_lines(tools.OUTBOX_FILE)) == 1

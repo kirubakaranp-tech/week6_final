@@ -1,7 +1,7 @@
 import asyncio
 import sys
 
-from fakes import CHECK_POLICY, GET_ORDER, NO_IDS_TASK, REFUND, TASK, answer, call, fake_llm, lines_of, run_with
+from fakes import CHECK_POLICY, GET_ORDER, NO_IDS_TASK, REFUND, TASK, USER, answer, call, fake_llm, lines_of, run_with
 from refund_agent import agent, audit, llm, tools
 from refund_agent.helpers import read_lines
 from refund_agent.registry import tool_schemas
@@ -67,7 +67,7 @@ def test_each_observation_goes_back_to_the_ai(monkeypatch):
         return replies.pop(0), 100
 
     monkeypatch.setattr(llm, "ask_llm", ask)
-    asyncio.run(agent.run_agent(NO_IDS_TASK))
+    asyncio.run(agent.run_agent(NO_IDS_TASK, USER))
     assert len(last_messages) == 3
     assert last_messages[0] == {"role": "user", "content": NO_IDS_TASK}
     assert last_messages[1]["role"] == "tool"
@@ -135,13 +135,14 @@ def test_main_prints_the_full_audit_trail(monkeypatch, capsys):
     assert "Step 3: check_policy(1042) -> eligible" in output
     assert "Step 4: issue_refund(1042, 89.99) -> PENDING APPROVAL" in output
     assert "Stopped because: pending approval" in output
+    assert "Pending action 1 waits for a human." in output
     for field in ["run_id:", "timestamp:", "thought:", "action:", "action_input:", "observation:", "tokens:"]:
         assert field in output
 
 
 def test_main_prints_the_final_answer(monkeypatch, capsys):
     monkeypatch.setattr(llm, "ask_llm", fake_llm([answer("Nothing to refund here.", "No refund needed.")]))
-    monkeypatch.setattr(sys, "argv", ["agent", "Customer 5 says thank you"])
+    monkeypatch.setattr(sys, "argv", ["agent", "Customer 5 asks if a refund is possible"])
     agent.main()
     output = capsys.readouterr().out
     assert "Step 1: final answer -> No refund needed." in output

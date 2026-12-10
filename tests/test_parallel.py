@@ -1,7 +1,7 @@
 import asyncio
 import time
 
-from fakes import REFUND, RETRY_POLICY, TASK, answer, lines_of, run_with
+from fakes import REFUND, RETRY_POLICY, TASK, USER, answer, lines_of, run_with
 from refund_agent import agent, audit, demo, llm, tools
 
 
@@ -35,7 +35,7 @@ def test_a_failed_tool_goes_back_to_the_ai_and_retry_1_succeeds(monkeypatch, cap
         return replies.pop(0), 100
 
     monkeypatch.setattr(llm, "ask_llm", ask)
-    result = asyncio.run(agent.run_agent(TASK))
+    result = asyncio.run(agent.run_agent(TASK, USER))
     assert lines_of(audit.get_audit(result["run_id"])) == [
         "Step 1: get_order(1042) -> found",
         "Step 2: get_customer(5) -> found",
