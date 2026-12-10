@@ -24,7 +24,7 @@ RETRY_POLICY = call("check_policy failed, so I call it again.", "check_policy", 
 
 
 def fake_llm(replies):
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         return replies.pop(0), 100
 
     return ask

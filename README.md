@@ -51,6 +51,25 @@ After the decision the agent goes on with the same run. To see all safety checks
 python -m refund_agent.safety_demo
 ```
 
+## Router and sub-agents
+
+```
+python -m refund_agent.router
+python -m refund_agent.orchestrator "Where is my order 1046, and which payment methods do you accept?"
+```
+
+The first command routes 9 test requests and prints the routing accuracy. The second one splits a message
+into sub-tasks, runs the sub-agents at the same time and gives one answer.
+
+How the system is split:
+
+1. The orchestrator takes the customer message, splits it into independent sub-tasks and gives each one to the router.
+2. The router picks one specialist for each sub-task: refund, order_status or general_info.
+3. Each sub-agent has its own short prompt and only the tools it needs. Only the refund agent can ask for issue_refund.
+4. Independent sub-tasks run in parallel with asyncio.gather, then the orchestrator combines the answers and checks them with the output guard.
+5. Guards, approvals, the rate limit and the audit trail stay shared, so every sub-agent follows the same safety rules.
+6. It is worth it when messages mix several jobs or one prompt gets too many tools. For one simple job a single agent is cheaper, faster and easier to debug.
+
 ## Tools
 
 | Tool | Risk | What it does |
@@ -97,7 +116,10 @@ action_input, observation and tokens. Emails and card numbers are masked, for ex
 |---|---|
 | refund_agent/tools.py | the 6 tools and the refund rules |
 | refund_agent/registry.py | tool list with schema and risk level, approval check |
-| refund_agent/agent.py | the agent loop, parallel lookups, retries, pause and resume |
+| refund_agent/agent.py | the agent loop, the 3 specialist agents, parallel lookups, retries, pause and resume |
+| refund_agent/prompts.py | the prompts of all agents |
+| refund_agent/router.py | the router and the routing accuracy test |
+| refund_agent/orchestrator.py | split, parallel sub-agents and one combined answer |
 | refund_agent/guards.py | input guard, output guard, prompt injection check |
 | refund_agent/database.py | runs, pending actions and notifications (SQLite) |
 | refund_agent/api.py | the FastAPI endpoints |
@@ -105,7 +127,7 @@ action_input, observation and tokens. Emails and card numbers are masked, for ex
 | refund_agent/llm.py | the Groq call |
 | refund_agent/demo.py | speed test and 3 runs |
 | refund_agent/safety_demo.py | approve, reject, injection, guards and rate limit |
-| data/ | orders and customers |
+| data/ | orders, customers, store facts and the 9 routing tests |
 
 ## Tests
 

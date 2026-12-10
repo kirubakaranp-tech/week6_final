@@ -7,13 +7,14 @@ load_dotenv(override=True)
 MODEL = os.getenv("OPENAI_MODEL", "openai/gpt-oss-120b")
 
 
-def ask_llm(messages, tools):
+def ask_llm(messages, tools=None):
     if not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("OPENAI_API_KEY is missing. Copy .env.example to .env and add your Groq API key.")
+    options = {"model": MODEL, "temperature": 0, "messages": messages}
+    if tools:
+        options["tools"] = tools
     try:
-        response = OpenAI(max_retries=5).chat.completions.create(
-            model=MODEL, temperature=0, messages=messages, tools=tools
-        )
+        response = OpenAI(max_retries=5).chat.completions.create(**options)
     except AuthenticationError:
         raise RuntimeError("the API key in .env is not valid. A Groq key starts with gsk_.")
     except APIError as error:

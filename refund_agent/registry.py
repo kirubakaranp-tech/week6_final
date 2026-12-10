@@ -46,9 +46,11 @@ REGISTRY = {
 }
 
 
-def tool_schemas():
+def tool_schemas(names=None):
     schemas = []
     for name, tool in REGISTRY.items():
+        if names is not None and name not in names:
+            continue
         properties = {}
         for field, kind in tool["schema"].items():
             properties[field] = {"type": JSON_TYPES[kind]}

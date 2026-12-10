@@ -2,7 +2,7 @@ import asyncio
 import sys
 
 from fakes import CHECK_POLICY, GET_ORDER, NO_IDS_TASK, REFUND, TASK, USER, answer, call, fake_llm, lines_of, run_with
-from refund_agent import agent, audit, llm, tools
+from refund_agent import agent, audit, database, llm, tools
 from refund_agent.helpers import read_lines
 from refund_agent.registry import tool_schemas
 
@@ -61,7 +61,7 @@ def test_each_observation_goes_back_to_the_ai(monkeypatch):
     last_messages = []
     given_schemas = []
 
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         last_messages.append(messages[-1])
         given_schemas.append(schemas)
         return replies.pop(0), 100
@@ -167,3 +167,42 @@ def test_audit_command_prints_the_last_run(monkeypatch, capsys):
     result, records = run_with(monkeypatch, [REFUND])
     audit.main()
     assert f"Audit trail for {result['run_id']} (4 steps, 100 tokens)" in capsys.readouterr().out
+
+
+def test_order_status_agent_only_gets_read_tools(monkeypatch):
+    seen = []
+    replies = [call("Read the order.", "get_order", {"order_id": 1046}), answer("", "Order 1046 is in transit.")]
+
+    def ask(messages, schemas=None):
+        seen.append([schema["function"]["name"] for schema in schemas])
+        return replies.pop(0), 100
+
+    monkeypatch.setattr(llm, "ask_llm", ask)
+    result = asyncio.run(agent.run_agent("Where is order 1046?", USER, "order_status"))
+    assert seen[0] == ["get_order", "get_customer"]
+    assert result["answer"] == "Order 1046 is in transit."
+    assert lines_of(audit.get_audit(result["run_id"]))[0] == "Step 1: get_order(1046) -> found"
+
+
+def test_specialists_cannot_use_the_tools_of_other_agents(monkeypatch):
+    refund_call = call("Refund it.", "issue_refund", {"order_id": 1046, "amount": 19.99})
+    monkeypatch.setattr(llm, "ask_llm", fake_llm([refund_call, answer("", "I can only check orders.")]))
+    result = asyncio.run(agent.run_agent("Where is order 1046?", USER, "order_status"))
+    first = audit.get_audit(result["run_id"])[0]
+    assert first["observation"]["message"] == "issue_refund is not a tool of this agent"
+    assert database.list_actions("pending") == []
+    assert result["status"] == "completed"
+
+
+def test_general_info_agent_gets_the_store_facts_and_no_tools(monkeypatch):
+    seen = []
+
+    def ask(messages, schemas=None):
+        seen.append((messages[-1]["content"], schemas))
+        return answer("", "Support is open Monday to Saturday, 9 AM to 6 PM."), 100
+
+    monkeypatch.setattr(llm, "ask_llm", ask)
+    result = asyncio.run(agent.run_agent("What are your support hours?", USER, "general_info"))
+    assert seen[0][0].startswith("Store facts: ")
+    assert not seen[0][1]
+    assert result["answer"] == "Support is open Monday to Saturday, 9 AM to 6 PM."

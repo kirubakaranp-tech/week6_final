@@ -30,7 +30,7 @@ def test_a_failed_tool_goes_back_to_the_ai_and_retry_1_succeeds(monkeypatch, cap
     replies = [RETRY_POLICY, REFUND]
     seen = []
 
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         seen.append(messages[-1]["content"])
         return replies.pop(0), 100
 
@@ -71,7 +71,7 @@ def test_retries_stop_after_2(monkeypatch, capsys):
 def test_demo_runs_3_times_and_never_crashes(monkeypatch, capsys):
     monkeypatch.setattr(tools, "FAIL_RATE", 1)
 
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         if '"retries_left": 0' in messages[-1]["content"]:
             return answer("check_policy is down.", "A human must check this refund."), 100
         return RETRY_POLICY, 100

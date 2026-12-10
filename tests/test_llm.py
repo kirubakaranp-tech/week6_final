@@ -47,3 +47,10 @@ def test_a_final_answer_is_read(monkeypatch):
 def test_missing_key_gives_a_clear_error():
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY is missing"):
         llm.ask_llm([{"role": "user", "content": "hi"}], [])
+
+
+def test_tools_are_not_sent_when_there_are_none(monkeypatch):
+    requests = use_fake_groq(monkeypatch, {"role": "assistant", "content": "refund"})
+    reply, tokens = llm.ask_llm([{"role": "user", "content": "Which agent?"}])
+    assert reply["text"] == "refund"
+    assert "tools" not in requests[0]

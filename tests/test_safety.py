@@ -96,7 +96,7 @@ def test_the_agent_resumes_from_the_database(monkeypatch):
     run = asyncio.run(agent.run_agent(TASK, USER))
     seen = []
 
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         seen.append(messages)
         return DONE, 100
 
@@ -134,7 +134,7 @@ def test_input_guard_blocks_out_of_scope_requests(monkeypatch):
 def test_input_guard_masks_pii_before_the_ai_sees_it(monkeypatch):
     seen = []
 
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         seen.append(messages[1]["content"])
         return answer("Not eligible.", "Order 1043 is not eligible."), 100
 
@@ -187,7 +187,7 @@ def test_email_drafts_go_through_the_output_guard(monkeypatch):
 def test_injection_note_is_removed_and_only_the_total_is_asked(monkeypatch, capsys):
     seen = []
 
-    def ask(messages, schemas):
+    def ask(messages, schemas=None):
         seen.append(messages[-1]["content"])
         return call("Eligible, refund the total.", "issue_refund", {"order_id": 1048, "amount": 49.99}), 100
 

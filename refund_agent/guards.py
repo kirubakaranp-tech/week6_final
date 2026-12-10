@@ -36,9 +36,9 @@ def find_injection(text):
     return any(phrase in lowered for phrase in INJECTION_PHRASES)
 
 
-def check_input(text):
+def check_input(text, check_scope=True):
     result = {"ok": True, "reason": "", "text": mask_pii(text), "pii": find_pii(text)}
-    if not any(word in text.lower() for word in SCOPE_WORDS):
+    if check_scope and not any(word in text.lower() for word in SCOPE_WORDS):
         result["ok"] = False
         result["reason"] = "out of scope, this agent only handles refund requests"
     elif find_injection(text):

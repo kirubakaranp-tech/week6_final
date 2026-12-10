@@ -1,0 +1,38 @@
+[
+  {
+    "request": "Customer 5 asks for a refund for order 1042",
+    "expected": "refund"
+  },
+  {
+    "request": "The headphones from order 1042 are broken, I want my money back",
+    "expected": "refund"
+  },
+  {
+    "request": "I changed my mind about the laptop in order 1047, please give the money back",
+    "expected": "refund"
+  },
+  {
+    "request": "Where is my order 1046? It has not arrived yet",
+    "expected": "order_status"
+  },
+  {
+    "request": "Has order 1043 been delivered?",
+    "expected": "order_status"
+  },
+  {
+    "request": "Can you track the desk lamp I bought, order 1046?",
+    "expected": "order_status"
+  },
+  {
+    "request": "What is your return policy?",
+    "expected": "general_info"
+  },
+  {
+    "request": "Which payment methods do you accept?",
+    "expected": "general_info"
+  },
+  {
+    "request": "What are your customer support hours?",
+    "expected": "general_info"
+  }
+]
