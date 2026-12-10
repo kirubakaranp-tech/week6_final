@@ -13,11 +13,11 @@ def mask(text):
     return re.sub(EMAIL_PATTERN, r"\1***@\2", text)
 
 
-def log_step(run_id, step, thought, action, action_input, observation, tokens):
+def log_step(run_id, thought, action, action_input, observation, tokens):
     record = {
         "run_id": run_id,
         "timestamp": now(),
-        "step": step,
+        "step": len(get_audit(run_id)) + 1,
         "thought": thought,
         "action": action,
         "action_input": action_input,

@@ -68,7 +68,7 @@ def check_args(name, args):
     return clean
 
 
-def run_tool(name, args, approved=False):
+async def run_tool(name, args, approved=False):
     if name not in REGISTRY:
         return {"status": "error", "message": f"unknown tool {name}"}
     try:
@@ -78,6 +78,6 @@ def run_tool(name, args, approved=False):
     if REGISTRY[name]["risk"] == "high" and approved is not True:
         return {"status": PENDING, "message": f"{name} waits for a human to approve it"}
     try:
-        return REGISTRY[name]["fn"](**clean)
+        return await REGISTRY[name]["fn"](**clean)
     except Exception as error:
         return {"status": "error", "message": str(error)}

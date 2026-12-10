@@ -1,3 +1,6 @@
+import asyncio
+import random
+
 from refund_agent.helpers import add_line, now, read_json, read_lines
 
 ORDERS_FILE = "data/orders.json"
@@ -6,6 +9,8 @@ DRAFTS_FILE = "results/email_drafts.jsonl"
 REFUNDS_FILE = "results/refunds.jsonl"
 REFUND_DAYS = 30
 NO_REFUND_CATEGORIES = ["gift card", "final sale"]
+LOOKUP_SECONDS = 1
+FAIL_RATE = 0.5
 
 
 def find_order(order_id):
@@ -29,21 +34,7 @@ def already_refunded(order_id):
     return False
 
 
-def get_order(order_id):
-    order = find_order(order_id)
-    if order is None:
-        return {"status": "not found", "message": f"order {order_id} does not exist"}
-    return {"status": "found", "order": order}
-
-
-def get_customer(customer_id):
-    customer = find_customer(customer_id)
-    if customer is None:
-        return {"status": "not found", "message": f"customer {customer_id} does not exist"}
-    return {"status": "found", "customer": customer}
-
-
-def check_policy(order_id):
+def check_rules(order_id):
     order = find_order(order_id)
     if order is None:
         return {"status": "not eligible", "reason": f"order {order_id} does not exist"}
@@ -60,7 +51,30 @@ def check_policy(order_id):
     return {"status": "eligible", "reason": reason, "max_refund": order["total"]}
 
 
-def draft_email(customer_id, text):
+async def get_order(order_id):
+    await asyncio.sleep(LOOKUP_SECONDS)
+    order = find_order(order_id)
+    if order is None:
+        return {"status": "not found", "message": f"order {order_id} does not exist"}
+    return {"status": "found", "order": order}
+
+
+async def get_customer(customer_id):
+    await asyncio.sleep(LOOKUP_SECONDS)
+    customer = find_customer(customer_id)
+    if customer is None:
+        return {"status": "not found", "message": f"customer {customer_id} does not exist"}
+    return {"status": "found", "customer": customer}
+
+
+async def check_policy(order_id):
+    await asyncio.sleep(LOOKUP_SECONDS)
+    if random.random() < FAIL_RATE:
+        raise TimeoutError("timeout")
+    return check_rules(order_id)
+
+
+async def draft_email(customer_id, text):
     customer = find_customer(customer_id)
     if customer is None:
         return {"status": "error", "message": f"customer {customer_id} does not exist"}
@@ -70,8 +84,8 @@ def draft_email(customer_id, text):
     return {"status": "draft saved", "draft_id": draft_id, "to": customer["email"]}
 
 
-def issue_refund(order_id, amount):
-    policy = check_policy(order_id)
+async def issue_refund(order_id, amount):
+    policy = check_rules(order_id)
     if policy["status"] != "eligible":
         return {"status": "error", "message": policy["reason"]}
     if amount <= 0 or amount > policy["max_refund"]:
