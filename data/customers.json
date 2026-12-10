@@ -1,0 +1,27 @@
+[
+  {
+    "customer_id": 1,
+    "name": "Arjun Mehta",
+    "email": "arjun.mehta@example.com"
+  },
+  {
+    "customer_id": 2,
+    "name": "Sara Thomas",
+    "email": "sara.thomas@example.com"
+  },
+  {
+    "customer_id": 3,
+    "name": "Vikram Rao",
+    "email": "vikram.rao@example.com"
+  },
+  {
+    "customer_id": 4,
+    "name": "Meena Iyer",
+    "email": "meena.iyer@example.com"
+  },
+  {
+    "customer_id": 5,
+    "name": "Priya Raman",
+    "email": "priya.raman@example.com"
+  }
+]

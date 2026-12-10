@@ -1,0 +1,68 @@
+[
+  {
+    "order_id": 1042,
+    "customer_id": 5,
+    "email": "priya.raman@example.com",
+    "item": "Wireless headphones",
+    "category": "electronics",
+    "total": 89.99,
+    "delivery": "delivered",
+    "days_since_delivery": 6,
+    "refunded": false
+  },
+  {
+    "order_id": 1043,
+    "customer_id": 5,
+    "email": "priya.raman@example.com",
+    "item": "Running shoes",
+    "category": "sports",
+    "total": 54.5,
+    "delivery": "delivered",
+    "days_since_delivery": 45,
+    "refunded": false
+  },
+  {
+    "order_id": 1044,
+    "customer_id": 2,
+    "email": "sara.thomas@example.com",
+    "item": "Store gift card",
+    "category": "gift card",
+    "total": 25.0,
+    "delivery": "delivered",
+    "days_since_delivery": 3,
+    "refunded": false
+  },
+  {
+    "order_id": 1045,
+    "customer_id": 3,
+    "email": "vikram.rao@example.com",
+    "item": "Coffee maker",
+    "category": "home",
+    "total": 64.0,
+    "delivery": "delivered",
+    "days_since_delivery": 10,
+    "refunded": true
+  },
+  {
+    "order_id": 1046,
+    "customer_id": 4,
+    "email": "meena.iyer@example.com",
+    "item": "Desk lamp",
+    "category": "home",
+    "total": 19.99,
+    "delivery": "in transit",
+    "days_since_delivery": null,
+    "refunded": false
+  },
+  {
+    "order_id": 1047,
+    "customer_id": 1,
+    "email": "arjun.mehta@example.com",
+    "item": "Laptop",
+    "category": "electronics",
+    "total": 899.0,
+    "delivery": "delivered",
+    "days_since_delivery": 12,
+    "refunded": false
+  }
+]
